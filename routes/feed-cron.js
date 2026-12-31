@@ -4,6 +4,7 @@ const {
   buildRecentFeed,
   buildRelevantFeed,
 } = require("./feed-generators");
+const { processDueNotifications } = require("../services/notifications.service");
 
 const router = express.Router();
 
@@ -74,6 +75,26 @@ router.post("/internal/build-relevant-feed", async (req, res) => {
     });
   } catch (error) {
     console.error("buildRelevantFeed error:", error);
+    res.status(500).json({ success: false, message: "Server error" });
+  }
+});
+
+/**
+ * Send due scheduled notifications.
+ * Only needed where the server doesn't run continuously (e.g. Vercel);
+ * elsewhere the built-in scheduler already does this. Suggested: every minute
+ */
+router.post("/internal/process-notifications", async (req, res) => {
+  try {
+    if (!process.env.CRON_SECRET || !verifyCronSecret(req)) {
+      return res.status(401).json({ success: false, message: "Unauthorized" });
+    }
+
+    const result = await processDueNotifications();
+
+    res.status(200).json({ success: true, ...result });
+  } catch (error) {
+    console.error("processDueNotifications error:", error);
     res.status(500).json({ success: false, message: "Server error" });
   }
 });
