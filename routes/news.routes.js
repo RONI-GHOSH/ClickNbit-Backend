@@ -1,6 +1,7 @@
 const express = require("express");
 const router = express.Router();
 const jwt = require("jsonwebtoken");
+const { verifyAdmin } = require("../middleware/verifyAdmin");
 const db = require("../config/db");
 const pool = require("../config/db");
 const admin = require("../config/firebaseAdmin");
@@ -16,25 +17,6 @@ const VALID_METRICS = [
   "shares",
   "priority_score",
 ];
-
-// Middleware to verify admin token
-const verifyAdmin = (req, res, next) => {
-  const token = req.headers.authorization?.split(" ")[1];
-
-  if (!token) {
-    return res
-      .status(401)
-      .json({ success: false, message: "Access denied. No token provided." });
-  }
-
-  try {
-    const decoded = jwt.verify(token, process.env.JWT_SECRET);
-    req.admin = decoded;
-    next();
-  } catch (error) {
-    res.status(401).json({ success: false, message: "Invalid token." });
-  }
-};
 
 const verifyToken = (req, res, next) => {
   const token = req.headers.authorization?.split(" ")[1];
@@ -98,7 +80,7 @@ router.post("/send-notification", verifyAdmin, async (req, res) => {
   }
 });
 
-router.post("/create-test-topic", async (req, res) => {
+router.post("/create-test-topic", verifyAdmin, async (req, res) => {
   try {
     const { fcm_token, topic } = req.body;
     await admin.messaging().subscribeToTopic([fcm_token], topic);
@@ -111,7 +93,7 @@ router.post("/create-test-topic", async (req, res) => {
   }
 });
 
-router.post("/test-notification", async (req, res) => {
+router.post("/test-notification", verifyAdmin, async (req, res) => {
   try {
     const { message } = req.body;
     try {
@@ -466,7 +448,7 @@ router.get("/details", async (req, res) => {
 
 // --- Manual Top 10 Overrides ---
 
-router.get("/manual-top10", verifyToken, async (req, res) => {
+router.get("/manual-top10", verifyAdmin, async (req, res) => {
   try {
     const result = await db.query(
       `SELECT m.rank, m.news_id, n.title, n.short_description, n.content_url, m.updated_at
@@ -483,7 +465,7 @@ router.get("/manual-top10", verifyToken, async (req, res) => {
   }
 });
 
-router.post("/manual-top10", verifyToken, async (req, res) => {
+router.post("/manual-top10", verifyAdmin, async (req, res) => {
   try {
     const { rank, news_id } = req.body;
 
@@ -515,7 +497,7 @@ router.post("/manual-top10", verifyToken, async (req, res) => {
   }
 });
 
-router.delete("/manual-top10/:rank", verifyToken, async (req, res) => {
+router.delete("/manual-top10/:rank", verifyAdmin, async (req, res) => {
   try {
     const { rank } = req.params;
 

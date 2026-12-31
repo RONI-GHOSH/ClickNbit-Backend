@@ -1,28 +1,8 @@
 const express = require("express");
 const router = express.Router();
 const pool = require("../config/db");
-const jwt = require("jsonwebtoken");
+const { verifyAdmin } = require("../middleware/verifyAdmin");
 const { setCache, deleteCache } = require("../cache/cache");
-
-// Middleware to verify admin token
-const verifyAdmin = (req, res, next) => {
-    const token = req.headers.authorization?.split(" ")[1];
-
-    if (!token) {
-        return res
-            .status(401)
-            .json({ success: false, message: "Access denied. No token provided." });
-    }
-
-    try {
-        const decoded = jwt.verify(token, process.env.JWT_SECRET);
-        // Add role check if needed, e.g. decoded.role === 'admin'
-        req.admin = decoded;
-        next();
-    } catch (error) {
-        res.status(401).json({ success: false, message: "Invalid token." });
-    }
-};
 
 // GET all settings
 router.get("/", verifyAdmin, async (req, res) => {

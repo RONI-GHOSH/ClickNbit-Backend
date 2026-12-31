@@ -3,24 +3,8 @@ const router = express.Router();
 const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
 const db = require('../config/db');
+const { verifyAdmin, verifySuperadmin } = require('../middleware/verifyAdmin');
 const { getAllStats, getNewsStats, getAdsStats, getCombinedCoverage, getNewsCoverage, getAdsCoverage } = require('./stats.routes');
-
-// Middleware to verify admin token
-const verifyToken = (req, res, next) => {
-  const token = req.headers.authorization?.split(' ')[1];
-  
-  if (!token) {
-    return res.status(401).json({ success: false, message: 'Access denied. No token provided.' });
-  }
-
-  try {
-    const decoded = jwt.verify(token, process.env.JWT_SECRET);
-    req.admin = decoded;
-    next();
-  } catch (error) {
-    res.status(401).json({ success: false, message: 'Invalid token.' });
-  }
-};
 
 // Admin login
 router.post('/login', async (req, res) => {
@@ -71,13 +55,8 @@ router.post('/login', async (req, res) => {
 });
 
 // Register new admin (only accessible by superadmin)
-router.post('/register', async (req, res) => {
+router.post('/register', verifySuperadmin, async (req, res) => {
   try {
-    // Check if requester is a superadmin
-    // if (req.admin.role !== 'superadmin') {
-    //   return res.status(403).json({ success: false, message: 'Only superadmins can register new admins' });
-    // }
-    
     const { name, email, password, role = 'editor' } = req.body;
     
     // Validate input
@@ -113,7 +92,7 @@ router.post('/register', async (req, res) => {
 });
 
 // Get admin profile
-router.get('/profile', verifyToken, async (req, res) => {
+router.get('/profile', verifyAdmin, async (req, res) => {
   try {
     const result = await db.query('SELECT admin_id, name, email, role, created_at FROM admins WHERE admin_id = $1', [req.admin.id]);
     

@@ -1,32 +1,10 @@
 const express = require("express");
 const router = express.Router();
-const jwt = require("jsonwebtoken");
+const { verifyAdmin } = require("../middleware/verifyAdmin");
 const db = require("../config/db");
 const { ensureTable, deliver } = require("../services/notifications.service");
 
 const STATUSES = ["scheduled", "sending", "sent", "failed", "cancelled"];
-
-// App users get tokens signed with the same secret, but only admin tokens
-// carry a role. These routes push to every device, so require one.
-const verifyAdmin = (req, res, next) => {
-  const token = req.headers.authorization?.split(" ")[1];
-  if (!token) {
-    return res
-      .status(401)
-      .json({ success: false, message: "Access denied. No token provided." });
-  }
-  try {
-    req.admin = jwt.verify(token, process.env.JWT_SECRET);
-  } catch (error) {
-    return res.status(401).json({ success: false, message: "Invalid token." });
-  }
-  if (!req.admin.role) {
-    return res
-      .status(403)
-      .json({ success: false, message: "Admin access required." });
-  }
-  next();
-};
 
 const handle = (fn) => async (req, res) => {
   try {

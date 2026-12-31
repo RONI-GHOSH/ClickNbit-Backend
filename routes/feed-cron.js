@@ -10,7 +10,8 @@ const router = express.Router();
 
 // ---- Simple cron auth helper ----
 function verifyCronSecret(req) {
-  return req.headers["x-cron-secret"] === process.env.CRON_SECRET;
+  // Without a configured secret, a missing header would otherwise match.
+  return !!process.env.CRON_SECRET && req.headers["x-cron-secret"] === process.env.CRON_SECRET;
 }
 
 /**
@@ -86,7 +87,7 @@ router.post("/internal/build-relevant-feed", async (req, res) => {
  */
 router.post("/internal/process-notifications", async (req, res) => {
   try {
-    if (!process.env.CRON_SECRET || !verifyCronSecret(req)) {
+    if (!verifyCronSecret(req)) {
       return res.status(401).json({ success: false, message: "Unauthorized" });
     }
 

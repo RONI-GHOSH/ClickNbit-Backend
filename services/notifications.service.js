@@ -14,6 +14,8 @@ function ensureTable() {
   if (!tableReady) {
     tableReady = db
       .query(`
+        -- Two servers starting together would otherwise race to create it
+        SELECT pg_advisory_xact_lock(748213905);
         CREATE TABLE IF NOT EXISTS scheduled_notifications (
           id SERIAL PRIMARY KEY,
           news_id INTEGER REFERENCES news(news_id) ON DELETE CASCADE,
