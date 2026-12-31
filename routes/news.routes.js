@@ -5,6 +5,7 @@ const db = require("../config/db");
 const pool = require("../config/db");
 const admin = require("../config/firebaseAdmin");
 const { getCache, setCache } = require("../cache/cache");
+const { buildMessage } = require("../services/notifications.service");
 const { getNewsStats, getNewsCoverage } = require("./stats.routes");
 
 // Valid metrics for sorting
@@ -60,52 +61,22 @@ const verifyToken = (req, res, next) => {
 router.post("/send-notification", verifyAdmin, async (req, res) => {
   try {
     const { news_id, title } = req.body;
+    if (!news_id || !title) {
+      return res
+        .status(400)
+        .json({ success: false, message: "news_id and title are required" });
+    }
     const contentRes = await db.query(
       `UPDATE news SET is_notified = TRUE WHERE news_id = $1 RETURNING content_url`,
       [news_id]
     );
     const content_url = contentRes.rows[0]?.content_url;
     try {
-      // const message = {
-      //   topic: "all",
-      //   notification: {
-      //     title: title,
-      //     image: content_url || undefined,
-      //   },
-      //   android: {
-      //     notification: {
-      //       imageUrl: content_url || undefined,
-      //       priority: "max",
-      //     },
-      //   },
-      //   data: {
-      //     news_id: news_id.toString(),
-      //     is_reel: "true",
-      //   },
-      // };
-      const message = {
-        topic: "all",
-        notification: {
-          title: title,
-          image: content_url || undefined,
-        },
-        android: {
-          notification: {
-            imageUrl: content_url || undefined,
-            priority: "high",
-            icon: "ic_stat_logo_outlined",
-            channelId: "high_channel_v2",
-            sound: "notification_sound",
-            visibility: "public",
-          },
-        },
-        data: {
-          news_id: news_id.toString(),
-          is_reel: "true",
-          title: title, // Add for fallback
-          body: "", // Add for fallback
-        },
-      };
+      const message = buildMessage({
+        newsId: news_id,
+        title,
+        imageUrl: content_url,
+      });
 
       await admin.messaging().send(message);
       console.log(`Notification sent to topic 'all' for news: "${title}"`);

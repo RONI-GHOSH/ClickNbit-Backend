@@ -25,6 +25,8 @@ const cronRoutes = require('./routes/feed-cron');
 const settingsRoutes = require('./routes/settings.routes');
 const statsRoutes = require('./routes/stats.routes').router;
 const analyticsRoutes = require('./routes/analytics.routes');
+const notificationsRoutes = require('./routes/notifications.routes');
+const { startNotificationScheduler } = require('./services/notifications.service');
 const { activityTracker } = require('./middleware/activityTracker');
 // const internalFeedRoutes = require('./routes/feed-apis');
 
@@ -115,6 +117,7 @@ app.use('/api/settings', settingsRoutes);
 app.use('/api/stats', statsRoutes);
 app.use('/api/analytics', analyticsRoutes);
 app.use('/api/admin/analytics', analyticsRoutes);
+app.use('/api/notifications', notificationsRoutes);
 // app.use('/api/internal-feed', internalFeedRoutes);
 // Root route
 app.get('/', (req, res) => {
@@ -124,6 +127,7 @@ app.get('/', (req, res) => {
 // Start server
 app.listen(PORT, () => {
   console.log(`Server is running on port ${PORT}`);
+  startNotificationScheduler();
 });
 
 // Error handling middleware
